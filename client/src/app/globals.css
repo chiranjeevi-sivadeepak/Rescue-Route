@@ -1,7 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&family=Wix+Madefor+Display:wght@600;700&display=swap');
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
+  --surface-base: #0b1326;
+  --surface-low: #131b2e;
+  --surface: #171f33;
+  --surface-raised: #222a3d;
+  --outline: #3e484d;
+  --text-primary: #dae2fd;
+  --text-muted: #bdc8ce;
+  --accent-primary: #6cd3f7;
+  --accent-success: #4edea3;
+  --accent-warning: #ffb95f;
+  --accent-danger: #ffb4ab;
 }
 
 html,
@@ -9,33 +21,34 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #090d16;
-  color: #f1f5f9;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--surface-base);
+  color: var(--text-primary);
+  font-family: "Instrument Sans", ui-sans-serif, sans-serif;
+  letter-spacing: 0;
 }
 
 /* Leaflet dark tactical overrides */
 .leaflet-container {
-  background: #0b1120 !important;
+  background: #060e20 !important;
   font-family: inherit;
 }
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #0f172a !important;
-  color: #f8fafc !important;
-  border: 1px solid #1e293b;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  background: var(--surface-low) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--outline);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
 }
 
 .leaflet-control-attribution {
-  background: rgba(15, 23, 42, 0.75) !important;
-  color: #94a3b8 !important;
+  background: rgba(19, 27, 46, 0.92) !important;
+  color: var(--text-muted) !important;
   font-size: 10px !important;
 }
 
 .leaflet-control-attribution a {
-  color: #38bdf8 !important;
+  color: var(--accent-primary) !important;
 }
 
 /* Custom scrollbar for tactical panels */
@@ -45,14 +58,27 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--surface-low);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #3e484d;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #59676e;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Wix Madefor Display", "Instrument Sans", sans-serif;
+  letter-spacing: 0;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "Red Hat Mono", ui-monospace, monospace;
 }

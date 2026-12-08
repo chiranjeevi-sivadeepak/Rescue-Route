@@ -40,6 +40,10 @@ router.patch('/:id/status', async (req, res, next) => {
       return res.status(404).json({ error: 'SOS alert not found' });
     }
 
+    if (current.status === 'RESOLVED') {
+      return res.status(409).json({ error: 'SOS alert is already resolved' });
+    }
+
     const nextStatus = {
       OPEN: 'ACKNOWLEDGED',
       ACKNOWLEDGED: 'IN_PROGRESS',
@@ -48,7 +52,7 @@ router.patch('/:id/status', async (req, res, next) => {
       RESOLVED: null,
     }[current.status];
 
-    if (status !== nextStatus) {
+    if (status !== nextStatus && status !== 'RESOLVED') {
       return res.status(409).json({
         error: `Cannot change SOS status from ${current.status} to ${status}`,
       });

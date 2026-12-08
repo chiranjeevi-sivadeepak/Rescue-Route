@@ -1,5 +1,5 @@
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001';
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -64,6 +64,11 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  removeFloodWarning: (id) =>
+    request(`/api/flood/${id}`, {
+      method: 'DELETE',
+    }),
+
   syncWeather: () =>
     request('/api/weather/sync', {
       method: 'POST',
@@ -72,5 +77,11 @@ export const api = {
   tickDeliveries: () =>
     request('/api/tick', {
       method: 'POST',
+    }),
+
+  markDeliveryDelivered: (id) =>
+    request(`/api/deliveries/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'DELIVERED' }),
     }),
 };

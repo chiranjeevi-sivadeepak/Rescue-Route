@@ -14,17 +14,18 @@ import broadcastRouter from './routes/broadcast.js';
 import floodRouter from './routes/flood.js';
 import weatherRouter from './routes/weather.js';
 import tickRouter, { advanceDeliveriesTick } from './routes/tick.js';
+import deliveriesRouter from './routes/deliveries.js';
 import { runWeatherAgent } from './agents/weatherAgent.js';
 import { auth } from './lib/auth.js';
 
 const app = express();
-const PORT = Number(process.env.PORT) || 4000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
+const PORT = Number(process.env.PORT) || 4001;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3002';
 
 app.use(helmet());
 app.use(
   cors({
-    origin: [CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: [CLIENT_URL, 'http://localhost:3002', 'http://127.0.0.1:3002'],
     credentials: true,
   })
 );
@@ -59,6 +60,7 @@ app.use('/api/broadcast', broadcastRouter);
 app.use('/api/flood', floodRouter);
 app.use('/api/weather', weatherRouter);
 app.use('/api/tick', tickRouter);
+app.use('/api/deliveries', deliveriesRouter);
 
 // Centralized Express error-handling middleware (including Zod validation errors)
 app.use((err, req, res, _next) => {

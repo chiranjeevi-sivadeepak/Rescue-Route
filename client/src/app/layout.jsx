@@ -2,9 +2,12 @@ import './globals.css';
 import 'leaflet/dist/leaflet.css';
 
 export const metadata = {
-  title: 'ReliefSwarm — Emergency Response Command',
+  title: 'Rescue Route — Emergency Response',
   description:
     'Live emergency command center for SOS response, road conditions, and multi-agent relief dispatch.',
+  icons: {
+    icon: '/rescue-route-navigation-emblem.webp',
+  },
 };
 
 export default function RootLayout({ children }) {

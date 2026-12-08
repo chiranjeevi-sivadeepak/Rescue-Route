@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../lib/prisma.js';
 import { interpolateAlongRoute } from '../lib/geo.js';
+import { completeDelivery } from '../lib/deliveries.js';
 
 const router = Router();
 
@@ -27,55 +28,7 @@ export async function advanceDeliveriesTick() {
     const pos = interpolateAlongRoute(delivery.routeGeometry, nextProgress);
 
     if (nextProgress >= 1) {
-      const centre = delivery.order.request.centre;
-      const isFoodOrWater =
-        delivery.order.item.toLowerCase().includes('food') ||
-        delivery.order.item.toLowerCase().includes('water');
-
-      await prisma.$transaction([
-        prisma.delivery.update({
-          where: { id: delivery.id },
-          data: {
-            progress: 1,
-            etaMinutes: 0,
-            status: 'DELIVERED',
-          },
-        }),
-        prisma.vehicle.update({
-          where: { id: delivery.vehicleId },
-          data: {
-            status: 'AVAILABLE',
-            lat: centre.lat,
-            lng: centre.lng,
-          },
-        }),
-        prisma.reliefRequest.update({
-          where: { id: delivery.order.requestId },
-          data: { status: 'DELIVERED' },
-        }),
-        ...(isFoodOrWater
-          ? [
-              prisma.reliefCentre.update({
-                where: { id: centre.id },
-                data: {
-                  foodStockUnits: { increment: delivery.order.quantity },
-                },
-              }),
-            ]
-          : []),
-        prisma.agentLog.create({
-          data: {
-            agent: 'fleetAgent',
-            level: 'INFO',
-            message: `${delivery.vehicle.callsign} arrived at ${centre.name} and delivered ${delivery.order.quantity} ${delivery.order.item}.`,
-            payload: {
-              deliveryId: delivery.id,
-              vehicle: delivery.vehicle.callsign,
-              centre: centre.name,
-            },
-          },
-        }),
-      ]);
+      await completeDelivery(delivery);
 
       updated.push({ id: delivery.id, status: 'DELIVERED', progress: 1 });
     } else {

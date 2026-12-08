@@ -12,8 +12,8 @@ import AgentFeed from '@/components/AgentFeed';
 const MapCanvas = dynamic(() => import('@/components/MapCanvas'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#0b1120] text-slate-400 text-xs">
-      Initializing Tactical Geoapify / Leaflet Map...
+      <div className="w-full h-full flex items-center justify-center bg-[#060e20] text-slate-400 text-xs">
+        Loading map…
     </div>
   ),
 });
@@ -63,6 +63,10 @@ function DashboardContent({ user, authError, onSignOut }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
   const [loadingAction, setLoadingAction] = useState(null);
+  const [removingFloodWarningId, setRemovingFloodWarningId] = useState(null);
+  const [updatingDeliveryId, setUpdatingDeliveryId] = useState(null);
+  const [updatingRoadId, setUpdatingRoadId] = useState(null);
+  const [updatingSOSId, setUpdatingSOSId] = useState(null);
   const [selectedCoord, setSelectedCoord] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
   const [focusCoord, setFocusCoord] = useState(null);
@@ -133,7 +137,59 @@ function DashboardContent({ user, authError, onSignOut }) {
     }
   };
 
-  const handleUseCurrentLocation = () => {
+  const handleRemoveFloodWarning = async (id) => {
+    setRemovingFloodWarningId(id);
+    setError(null);
+    try {
+      await api.removeFloodWarning(id);
+      await fetchState();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRemovingFloodWarningId(null);
+    }
+  };
+
+  const handleMarkDeliveryDelivered = async (id) => {
+    setUpdatingDeliveryId(id);
+    setError(null);
+    try {
+      await api.markDeliveryDelivered(id);
+      await fetchState();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdatingDeliveryId(null);
+    }
+  };
+
+  const handleToggleRoad = async (id, patch) => {
+    setUpdatingRoadId(id);
+    setError(null);
+    try {
+      await api.updateDamagedRoad(id, patch);
+      await fetchState();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdatingRoadId(null);
+    }
+  };
+
+  const handleUpdateSOSStatus = async (id, status) => {
+    setUpdatingSOSId(id);
+    setError(null);
+    try {
+      await api.updateSOSStatus(id, status);
+      await fetchState();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdatingSOSId(null);
+    }
+  };
+
+  const handleUseCurrentLocation = (roadEndpoint = null) => {
     if (!navigator.geolocation) {
       setLocationStatus('error');
       setLocationError('Location access is not available in this browser.');
@@ -149,7 +205,11 @@ function DashboardContent({ user, authError, onSignOut }) {
           lng: Number(coords.longitude.toFixed(5)),
         };
         setCurrentLocation(location);
-        setSelectedCoord(location);
+        if (roadEndpoint === 'start' || roadEndpoint === 'end') {
+          handleSetRoadPoint(roadEndpoint, location);
+        } else {
+          setSelectedCoord(location);
+        }
         setFocusCoord(location);
         setLocationStatus('located');
       },
@@ -176,7 +236,7 @@ function DashboardContent({ user, authError, onSignOut }) {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden">
+    <div className="min-h-screen w-full flex flex-col bg-[#0b1326] text-[#dae2fd] lg:h-screen lg:overflow-hidden">
       <StatsHeader
         region={state?.region}
         weather={state?.weather}
@@ -205,7 +265,7 @@ function DashboardContent({ user, authError, onSignOut }) {
         </div>
       )}
 
-      <main className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+      <main className="flex-1 grid min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-[340px_minmax(0,1fr)_360px] lg:overflow-hidden">
         <ControlSidebar
           state={state}
           selectedCoord={selectedCoord}
@@ -223,25 +283,19 @@ function DashboardContent({ user, authError, onSignOut }) {
             await api.submitSOS(payload);
             await fetchState();
           }}
-          onUpdateSOSStatus={async (id, status) => {
-            await api.updateSOSStatus(id, status);
-            await fetchState();
-          }}
+          onUpdateSOSStatus={handleUpdateSOSStatus}
           onCreateRoad={async (payload) => {
             await api.createDamagedRoad(payload);
             await fetchState();
           }}
-          onToggleRoad={async (id, patch) => {
-            await api.updateDamagedRoad(id, patch);
-            await fetchState();
-          }}
+          onToggleRoad={handleToggleRoad}
           onSendBroadcast={async (payload) => {
             await api.sendBroadcast(payload);
             await fetchState();
           }}
         />
 
-        <section className="flex-1 min-h-[320px] relative">
+        <section className="relative min-h-[540px] overflow-hidden bg-[#060e20] lg:h-full">
           <MapCanvas
             state={state}
             selectedCoord={selectedCoord}
@@ -250,6 +304,14 @@ function DashboardContent({ user, authError, onSignOut }) {
             roadStartCoord={roadStartCoord}
             roadEndCoord={roadEndCoord}
             onSelectCoord={setSelectedCoord}
+            onRemoveFloodWarning={handleRemoveFloodWarning}
+            removingFloodWarningId={removingFloodWarningId}
+            onMarkDeliveryDelivered={handleMarkDeliveryDelivered}
+            updatingDeliveryId={updatingDeliveryId}
+            onToggleRoad={handleToggleRoad}
+            updatingRoadId={updatingRoadId}
+            onUpdateSOSStatus={handleUpdateSOSStatus}
+            updatingSOSId={updatingSOSId}
           />
         </section>
 

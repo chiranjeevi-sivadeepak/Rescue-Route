@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, LoaderCircle, Radio } from 'lucide-react';
+import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 
 export default function AuthCard({ mode }) {
@@ -39,24 +40,34 @@ export default function AuthCard({ mode }) {
       const result = isRegister
         ? await authClient.signUp.email({
             name: name.trim(),
-            email: email.trim(),
+            email: email.trim().toLowerCase(),
             password,
             callbackURL: window.location.origin,
           })
         : await authClient.signIn.email({
-            email: email.trim(),
+            email: email.trim().toLowerCase(),
             password,
             callbackURL: window.location.origin,
           });
 
       if (result.error) {
-        setError(result.error.message || 'Authentication failed. Please try again.');
+        const invalidCredentials =
+          result.error.code === 'INVALID_EMAIL_OR_PASSWORD' || result.error.status === 401;
+        setError(
+          invalidCredentials && !isRegister
+            ? 'Email or password not recognized. If this is your first time here, create an account below.'
+            : result.error.message || 'Authentication failed. Please try again.'
+        );
         return;
       }
 
       router.replace('/');
     } catch (requestError) {
-      setError(requestError.message || 'Unable to reach the authentication service.');
+      setError(
+        requestError instanceof TypeError
+          ? 'Unable to reach the sign-in service. Check that the API is running, then try again.'
+          : requestError.message || 'Unable to reach the authentication service.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -93,9 +104,14 @@ export default function AuthCard({ mode }) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(8,145,178,0.16),transparent_58%)]" />
       <div className="relative w-full max-w-md">
         <div className="mb-7 flex items-center justify-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/20">
-            <Radio className="h-5 w-5 text-white" />
-          </div>
+          <Image
+            src="/rescue-route-navigation-emblem.webp"
+            alt="Rescue Route logo"
+            width={80}
+            height={66}
+            priority
+            className="h-14 w-[68px] object-contain"
+          />
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-white">Rescue Route</p>
             <p className="text-xs text-slate-500">Emergency response command</p>
@@ -220,7 +236,7 @@ export default function AuthCard({ mode }) {
           )}
 
           <p className="mt-6 text-center text-sm text-slate-400">
-            {isRegister ? 'Already have an account?' : 'New to Rescue Route?'}{' '}
+            {isRegister ? 'Already have an account?' : 'First time here? Create an account to continue.'}{' '}
             <Link
               href={isRegister ? '/sign-in' : '/register'}
               className="font-semibold text-cyan-300 hover:text-cyan-200"

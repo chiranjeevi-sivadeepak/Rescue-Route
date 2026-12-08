@@ -130,6 +130,14 @@ export default function MapCanvas({
   roadStartCoord,
   roadEndCoord,
   onSelectCoord,
+  onRemoveFloodWarning,
+  removingFloodWarningId,
+  onToggleRoad,
+  updatingRoadId,
+  onUpdateSOSStatus,
+  updatingSOSId,
+  onMarkDeliveryDelivered,
+  updatingDeliveryId,
 }) {
   const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_API_KEY;
   const hasGeoapify = Boolean(
@@ -234,7 +242,7 @@ export default function MapCanvas({
           <Marker position={[selectedCoord.lat, selectedCoord.lng]} icon={pinIcon}>
             <Popup>
               <div className="text-xs">
-                Selected Target: {selectedCoord.lat}, {selectedCoord.lng}
+                Selected map location: {selectedCoord.lat}, {selectedCoord.lng}
               </div>
             </Popup>
           </Marker>
@@ -276,9 +284,17 @@ export default function MapCanvas({
               }}
             >
               <Popup>
-                <div className="text-xs space-y-1">
+                <div className="min-w-[180px] space-y-2 text-xs">
                   <div className="font-bold text-red-400">🌊 {fz.name}</div>
                   <div>Severity: {fz.severity}</div>
+                  <button
+                    type="button"
+                    disabled={removingFloodWarningId === fz.id}
+                    onClick={() => onRemoveFloodWarning?.(fz.id)}
+                    className="w-full rounded-md border border-red-500/40 bg-red-600/20 px-2 py-1.5 font-semibold text-red-200 hover:bg-red-600/35 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {removingFloodWarningId === fz.id ? 'Removing…' : 'Remove warning'}
+                  </button>
                 </div>
               </Popup>
             </Polygon>
@@ -316,6 +332,14 @@ export default function MapCanvas({
                         Lorry: {road.lorryPassable ? 'OK' : 'NO'}
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      disabled={updatingRoadId === road.id}
+                      onClick={() => onToggleRoad?.(road.id, { active: false })}
+                      className="mt-2 w-full rounded-md border border-emerald-500/40 bg-emerald-600/15 px-2 py-1.5 font-semibold text-emerald-200 hover:bg-emerald-600/30 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {updatingRoadId === road.id ? 'Updating…' : 'Mark road clear'}
+                    </button>
                   </div>
                 </Popup>
               </Polyline>
@@ -365,7 +389,7 @@ export default function MapCanvas({
                 }}
               >
                 <Popup>
-                  <div className="text-xs space-y-1">
+                  <div className="min-w-[190px] space-y-2 text-xs">
                     <div className="font-bold text-sky-300">
                       {d.vehicle?.callsign} → {d.order?.request?.centre?.name}
                     </div>
@@ -376,6 +400,14 @@ export default function MapCanvas({
                       Progress: {Math.round(d.progress * 100)}% · ETA {d.etaMinutes}m
                       {d.replannedCount > 0 ? ` · Replanned ${d.replannedCount}x` : ''}
                     </div>
+                    <button
+                      type="button"
+                      disabled={updatingDeliveryId === d.id}
+                      onClick={() => onMarkDeliveryDelivered?.(d.id)}
+                      className="w-full rounded-md border border-emerald-500/40 bg-emerald-600/15 px-2 py-1.5 font-semibold text-emerald-200 hover:bg-emerald-600/30 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {updatingDeliveryId === d.id ? 'Updating…' : 'Mark supplies delivered'}
+                    </button>
                   </div>
                 </Popup>
               </Polyline>
@@ -425,23 +457,33 @@ export default function MapCanvas({
         })}
 
         {/* SOS Alerts */}
-        {(state?.sosAlerts || []).map((sos) => (
-          <Marker key={sos.id} position={[sos.lat, sos.lng]} icon={sosIcon}>
-            <Popup>
-              <div className="text-xs space-y-1 min-w-[180px]">
-                <div className="font-bold text-rose-400">
-                  🆘 {sos.citizenName} ({sos.emergencyType})
+        {(state?.sosAlerts || [])
+          .filter((sos) => sos.status !== 'RESOLVED')
+          .map((sos) => (
+            <Marker key={sos.id} position={[sos.lat, sos.lng]} icon={sosIcon}>
+              <Popup>
+                <div className="min-w-[190px] space-y-2 text-xs">
+                  <div className="font-bold text-rose-400">
+                    🆘 {sos.citizenName} ({sos.emergencyType.replaceAll('_', ' ')})
+                  </div>
+                  <div>People: {sos.peopleCount} · Phone: {sos.phone}</div>
+                  <div>Status: {sos.status.replaceAll('_', ' ')}</div>
+                  {sos.notes && <div className="text-slate-300">{sos.notes}</div>}
+                  <div className="text-emerald-300">
+                    Assigned: {sos.assignedCentre || 'Pending'}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={updatingSOSId === sos.id}
+                    onClick={() => onUpdateSOSStatus?.(sos.id, 'RESOLVED')}
+                    className="w-full rounded-md border border-rose-500/40 bg-rose-600/20 px-2 py-1.5 font-semibold text-rose-200 hover:bg-rose-600/35 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {updatingSOSId === sos.id ? 'Updating…' : 'Resolve emergency'}
+                  </button>
                 </div>
-                <div>People: {sos.peopleCount} · Phone: {sos.phone}</div>
-                <div>Status: {sos.status.replaceAll('_', ' ')}</div>
-                {sos.notes && <div className="text-slate-300">{sos.notes}</div>}
-                <div className="text-emerald-300">
-                  Assigned: {sos.assignedCentre || 'Pending'}
-                </div>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+              </Popup>
+            </Marker>
+          ))}
 
         {/* Fleet Vehicles */}
         {(state?.vehicles || []).map((v) => (
@@ -450,7 +492,7 @@ export default function MapCanvas({
       </MapContainer>
 
       {/* Map Legend Overlay */}
-      <div className="absolute bottom-4 left-4 z-[400] bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex flex-wrap items-center gap-3 shadow-xl">
+      <div className="absolute bottom-4 left-1/2 z-[400] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-full border border-[#3e484d] bg-[#131b2e]/95 px-4 py-2 text-[11px] text-slate-200 shadow-xl backdrop-blur-md">
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-cyan-500 inline-block" /> Supplier
         </span>

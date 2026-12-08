@@ -13,6 +13,36 @@ const SimulateFloodSchema = z.object({
   severity: z.enum(['MODERATE', 'HIGH', 'SEVERE']).default('SEVERE'),
 });
 
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const floodZone = await prisma.floodZone.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!floodZone || !floodZone.active) {
+      return res.status(404).json({ error: 'Active flood warning not found' });
+    }
+
+    const removedFloodZone = await prisma.floodZone.update({
+      where: { id: floodZone.id },
+      data: { active: false },
+    });
+
+    await prisma.agentLog.create({
+      data: {
+        agent: 'orchestrator',
+        level: 'INFO',
+        message: `Flood warning removed: ${floodZone.name}.`,
+        payload: { floodZoneId: floodZone.id, action: 'removed' },
+      },
+    });
+
+    res.json({ floodZone: removedFloodZone });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/simulate', async (req, res, next) => {
   try {
     const data = SimulateFloodSchema.parse(req.body || {});

@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 
 const TABS = [
-  { id: 'request', label: 'Relief', icon: PackagePlus },
-  { id: 'sos', label: 'SOS Desk', icon: ShieldAlert },
+  { id: 'request', label: 'Supplies', icon: PackagePlus },
+  { id: 'sos', label: 'Emergency', icon: ShieldAlert },
   { id: 'roads', label: 'Roads', icon: Construction },
   { id: 'broadcast', label: 'Alerts', icon: Megaphone },
 ];
@@ -77,8 +77,8 @@ export default function ControlSidebar({
   const [bMessage, setBMessage] = useState(
     'Flood warning: avoid low-lying roads and follow instructions from emergency responders.'
   );
-  const [bLat, setBLat] = useState(17.38);
-  const [bLng, setBLng] = useState(78.495);
+  const [bLat, setBLat] = useState('');
+  const [bLng, setBLng] = useState('');
   const [bRadiusKm, setBRadiusKm] = useState(3.5);
 
   useEffect(() => {
@@ -104,9 +104,9 @@ export default function ControlSidebar({
   };
 
   return (
-    <aside className="w-full lg:w-[360px] bg-[#0b1120] border-r border-slate-800/90 flex flex-col h-full shrink-0 overflow-hidden">
+    <aside className="flex min-h-[65vh] w-full shrink-0 flex-col overflow-hidden border-r border-[#3e484d] bg-[#131b2e] lg:h-full lg:min-h-0 lg:w-auto">
       {/* Tabs */}
-      <div className="grid grid-cols-4 border-b border-slate-800 bg-slate-950/60">
+      <div className="grid grid-cols-4 border-b border-[#3e484d] bg-[#171f33]">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -118,8 +118,8 @@ export default function ControlSidebar({
                 setFeedback(null);
               }}
               className={`flex flex-col items-center justify-center py-2.5 text-[11px] font-medium border-b-2 transition cursor-pointer ${active
-                  ? 'border-cyan-400 text-cyan-300 bg-slate-900/70'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-[#6cd3f7] bg-[#222a3d] text-[#6cd3f7]'
+                  : 'border-transparent text-slate-400 hover:bg-[#222a3d] hover:text-[#dae2fd]'
                 }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />
@@ -142,7 +142,7 @@ export default function ControlSidebar({
       )}
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {activeTab === 'request' && (
           <form
             className="space-y-3"
@@ -156,13 +156,13 @@ export default function ControlSidebar({
                     quantity: Number(quantity),
                     priority,
                   }),
-                'AI Swarm dispatched relief delivery!'
+                'Supply request sent to the response team.'
               );
             }}
           >
-            <SectionTitle title="Dispatch Relief Supply" subtitle="Runs Supply → Fleet → Gemini Coordinator → OSRM Route" />
+            <SectionTitle title="Request supplies" subtitle="Choose what is needed and where it should go." />
 
-            <Field label="Target Relief Centre">
+              <Field label="Delivery location">
               <select
                 value={centreId}
                 onChange={(e) => setCentreId(e.target.value)}
@@ -181,7 +181,7 @@ export default function ControlSidebar({
             </Field>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <Field label="Supply Item">
+              <Field label="What is needed?">
                 <select value={item} onChange={(e) => setItem(e.target.value)} className="input-dark">
                   <option>Food Packets</option>
                   <option>Drinking Water</option>
@@ -202,12 +202,12 @@ export default function ControlSidebar({
               </Field>
             </div>
 
-            <Field label="Priority">
+              <Field label="How urgent is it?">
               <select value={priority} onChange={(e) => setPriority(e.target.value)} className="input-dark">
-                <option value="CRITICAL">CRITICAL</option>
-                <option value="HIGH">HIGH</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="LOW">LOW</option>
+                <option value="CRITICAL">Emergency</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Normal</option>
+                <option value="LOW">Low</option>
               </select>
             </Field>
 
@@ -217,7 +217,7 @@ export default function ControlSidebar({
               className="w-full py-2 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
-              {submitting ? 'Orchestrating Swarm...' : 'Launch AI Dispatch'}
+              {submitting ? 'Sending request…' : 'Send supply request'}
             </button>
           </form>
         )}
@@ -286,31 +286,13 @@ export default function ControlSidebar({
                 </Field>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <Field label="Latitude">
-                  <input
-                    type="number"
-                    min="-90"
-                    max="90"
-                    step="0.00001"
-                    value={sosLat}
-                    onChange={(e) => setSosLat(e.target.value)}
-                    className="input-dark"
-                    required
-                  />
-                </Field>
-                <Field label="Longitude">
-                  <input
-                    type="number"
-                    min="-180"
-                    max="180"
-                    step="0.00001"
-                    value={sosLng}
-                    onChange={(e) => setSosLng(e.target.value)}
-                    className="input-dark"
-                    required
-                  />
-                </Field>
+              <div aria-live="polite" className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+                <p className="font-semibold text-slate-200">Where should help go?</p>
+                <p className="mt-1 text-slate-400">
+                  {sosLat && sosLng
+                    ? `Location set: ${Number(sosLat).toFixed(5)}, ${Number(sosLng).toFixed(5)}`
+                    : 'Choose your location above or click the map. A location is needed to send this request.'}
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -364,9 +346,9 @@ export default function ControlSidebar({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 id="sos-queue-title" className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                    Department response queue
+                    Emergency reports
                   </h3>
-                  <p className="text-[11px] text-slate-500">Latest SOS cases and response status</p>
+                  <p className="text-[11px] text-slate-500">Recent requests for help and their status</p>
                 </div>
                 <span className="rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-1 text-[10px] text-rose-200">
                   {sosAlerts.length} cases
@@ -401,7 +383,7 @@ export default function ControlSidebar({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!roadStartCoord || !roadEndCoord) {
-                  setFeedback({ type: 'err', text: 'Pick both road endpoints from the map first.' });
+                  setFeedback({ type: 'err', text: 'Set both the start and end locations using GPS or the map.' });
                   return;
                 }
                 handleAction(
@@ -422,12 +404,12 @@ export default function ControlSidebar({
                     setRoadName('');
                     setRoadReason('');
                   },
-                  'Damaged road segment added!'
+                  'Road report saved.'
                 );
               }}
             >
-              <SectionTitle title="Road conditions" subtitle="Map each segment so routing agents can avoid it." />
-              <Field label="Road / Bridge Name">
+              <SectionTitle title="Report a road problem" subtitle="Mark where it starts and ends so drivers can avoid it." />
+              <Field label="Road or bridge name">
                 <input
                   value={roadName}
                   onChange={(e) => setRoadName(e.target.value)}
@@ -435,7 +417,7 @@ export default function ControlSidebar({
                   required
                 />
               </Field>
-              <Field label="Damage Reason">
+              <Field label="What is wrong?">
                 <input
                   value={roadReason}
                   onChange={(e) => setRoadReason(e.target.value)}
@@ -444,34 +426,44 @@ export default function ControlSidebar({
                 />
               </Field>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {[
-                  { id: 'start', label: 'Start point', coord: roadStartCoord },
-                  { id: 'end', label: 'End point', coord: roadEndCoord },
+                  { id: 'start', label: 'Start of problem', coord: roadStartCoord },
+                  { id: 'end', label: 'End of problem', coord: roadEndCoord },
                 ].map((point) => (
-                  <div key={point.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2">
-                    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase text-slate-400">
+                  <div key={point.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-200">
                       <MapPin className="h-3 w-3 text-amber-300" />
                       {point.label}
                     </div>
-                    <p className="mb-2 min-h-8 break-all font-mono text-[10px] text-slate-300">
+                    <p className="mb-2 min-h-5 break-all font-mono text-[11px] text-slate-300">
                       {point.coord
                         ? `${point.coord.lat.toFixed(5)}, ${point.coord.lng.toFixed(5)}`
-                        : 'Not selected'}
+                        : 'No location selected'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => onSetRoadPoint(point.id, selectedCoord)}
-                      disabled={!selectedCoord}
-                      className="w-full rounded-md border border-amber-400/20 bg-amber-400/10 px-2 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Use selected map point
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUseCurrentLocation(point.id)}
+                        disabled={locationStatus === 'locating'}
+                        className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-2 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-400/20 disabled:cursor-wait disabled:opacity-50"
+                      >
+                        Use my location
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSetRoadPoint(point.id, selectedCoord)}
+                        disabled={!selectedCoord}
+                        className="rounded-md border border-amber-400/20 bg-amber-400/10 px-2 py-2 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Use map pin
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] leading-relaxed text-slate-500">
-                Click the map to choose a point, then assign it as the start or end of this road segment.
+              <p aria-live="polite" className={`text-[11px] leading-relaxed ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
+                {locationError || 'Use “My location” or click a point on the map, then choose “Use map pin.” Set both points to report the affected stretch.'}
               </p>
 
               <div className="flex items-center gap-4 pt-1 text-xs text-slate-300">
@@ -506,13 +498,13 @@ export default function ControlSidebar({
                 disabled={submitting || !roadStartCoord || !roadEndCoord}
                 className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
               >
-                Save road restriction
+                Send road report
               </button>
             </form>
 
             <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase text-slate-400">
-                Road segments ({roads.filter((road) => road.active).length} active)
+                Current road reports ({roads.filter((road) => road.active).length} open)
               </div>
               {roads.length === 0 && (
                 <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs text-slate-500">
@@ -542,7 +534,7 @@ export default function ControlSidebar({
                           : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         }`}
                     >
-                      {r.active ? 'MARK CLEAR' : 'CLEARED'}
+                      {r.active ? 'Mark as clear' : 'Reopen report'}
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-400">{r.reason}</p>
@@ -592,43 +584,39 @@ export default function ControlSidebar({
                     targetLng: Number(bLng),
                     radiusKm: Number(bRadiusKm),
                   }),
-                'Geo-targeted alert recorded for the response team.'
+                'Area alert sent to the response team.'
               );
             }}
           >
-            <SectionTitle title="Area alert" subtitle="Record a geo-fenced alert for the response team." />
+            <SectionTitle title="Warn people in an area" subtitle="Choose where the warning applies and write a clear message." />
 
-            <Field label="Alert Category">
+            <Field label="What is the warning about?">
               <select
                 value={bCategory}
                 onChange={(e) => setBCategory(e.target.value)}
                 className="input-dark"
               >
-                <option value="FLOOD_EVACUATION">FLOOD_EVACUATION</option>
-                <option value="ROAD_CLOSURE">ROAD_CLOSURE</option>
-                <option value="SUPPLY_SHORTAGE">SUPPLY_SHORTAGE</option>
+                <option value="FLOOD_EVACUATION">Flood or evacuation</option>
+                <option value="ROAD_CLOSURE">Road closure</option>
+                <option value="SUPPLY_SHORTAGE">Supply shortage</option>
               </select>
             </Field>
 
-            <div className="grid grid-cols-3 gap-2">
-              <Field label="Lat">
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={bLat}
-                  onChange={(e) => setBLat(e.target.value)}
-                  className="input-dark"
-                />
-              </Field>
-              <Field label="Lng">
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={bLng}
-                  onChange={(e) => setBLng(e.target.value)}
-                  className="input-dark"
-                />
-              </Field>
+            <button
+              type="button"
+              onClick={() => onUseCurrentLocation()}
+              disabled={locationStatus === 'locating'}
+              className="w-full rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-50"
+            >
+              {locationStatus === 'locating' ? 'Finding your location…' : 'Use my current location'}
+            </button>
+            <p aria-live="polite" className={`text-[11px] ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
+              {locationError || (bLat && bLng
+                ? `Alert location: ${Number(bLat).toFixed(5)}, ${Number(bLng).toFixed(5)}`
+                : 'Or click the map to choose where this warning applies.')}
+            </p>
+
+            <div>
               <Field label="Radius (km)">
                 <input
                   type="number"
@@ -642,7 +630,7 @@ export default function ControlSidebar({
               </Field>
             </div>
 
-            <Field label="Broadcast Message">
+            <Field label="What should people know?">
               <textarea
                 rows={3}
                 value={bMessage}
@@ -654,11 +642,11 @@ export default function ControlSidebar({
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !bLat || !bLng}
               className="w-full py-2 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Megaphone className="w-3.5 h-3.5" />
-              {submitting ? 'Saving alert…' : 'Create area alert'}
+              {submitting ? 'Sending alert…' : 'Send area alert'}
             </button>
           </form>
         )}
@@ -668,16 +656,16 @@ export default function ControlSidebar({
       <style jsx>{`
         .input-dark {
           width: 100%;
-          background: #0f172a;
-          border: 1px solid #1e293b;
+          background: #171f33;
+          border: 1px solid #3e484d;
           border-radius: 0.5rem;
-          padding: 0.45rem 0.6rem;
-          font-size: 0.75rem;
-          color: #f1f5f9;
+          padding: 0.55rem 0.7rem;
+          font-size: 0.8125rem;
+          color: #dae2fd;
           outline: none;
         }
         .input-dark:focus {
-          border-color: #22d3ee;
+          border-color: #6cd3f7;
         }
       `}</style>
     </aside>
@@ -773,8 +761,8 @@ function SOSStatusCard({ alert, submitting, onUpdate }) {
 function SectionTitle({ title, subtitle }) {
   return (
     <div>
-      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">{title}</h2>
-      <p className="text-[11px] text-slate-400">{subtitle}</p>
+      <h2 className="text-base font-bold text-[#dae2fd]">{title}</h2>
+      <p className="text-xs text-slate-400">{subtitle}</p>
     </div>
   );
 }
@@ -782,7 +770,7 @@ function SectionTitle({ title, subtitle }) {
 function Field({ label, children }) {
   return (
     <label className="block space-y-1">
-      <span className="block text-[11px] font-medium text-slate-400">{label}</span>
+      <span className="block text-xs font-medium text-slate-300">{label}</span>
       {children}
     </label>
   );
