@@ -20,12 +20,13 @@ import { auth } from './lib/auth.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4001;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3002';
+const PRODUCTION_CLIENT_URL = 'https://rescue-route-beta.vercel.app';
+const CLIENT_URL = process.env.CLIENT_URL || PRODUCTION_CLIENT_URL;
 
 app.use(helmet());
 app.use(
   cors({
-    origin: [CLIENT_URL, 'http://localhost:3002', 'http://127.0.0.1:3002'],
+    origin: [CLIENT_URL, PRODUCTION_CLIENT_URL, 'http://localhost:3002', 'http://127.0.0.1:3002'],
     credentials: true,
   })
 );
