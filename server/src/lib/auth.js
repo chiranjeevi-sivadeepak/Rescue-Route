@@ -20,7 +20,10 @@ if (!authSecret || authSecret.length < 32 || authSecret.includes('replace_with_'
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   secret: authSecret,
-  baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:4001',
+  baseURL:
+    process.env.BETTER_AUTH_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    'http://localhost:4001',
   trustedOrigins: [clientUrl, productionClientUrl, 'http://localhost:3002', 'http://127.0.0.1:3002'],
   emailAndPassword: {
     enabled: true,

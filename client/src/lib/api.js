@@ -1,5 +1,6 @@
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001';
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:4001' : '');
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
