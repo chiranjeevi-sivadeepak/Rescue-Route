@@ -463,7 +463,7 @@ export default function ControlSidebar({
                 ))}
               </div>
               <p aria-live="polite" className={`text-[11px] leading-relaxed ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
-                {locationError || 'Use “My location” or click a point on the map, then choose “Use map pin.” Set both points to report the affected stretch.'}
+                {locationError || 'Click any map area, shelter marker, or road to choose a point, then select “Use map pin.” Set both points to report the affected stretch.'}
               </p>
 
               <div className="flex items-center gap-4 pt-1 text-xs text-slate-300">

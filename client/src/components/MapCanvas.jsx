@@ -105,7 +105,7 @@ function AnimatedVehicleMarker({ vehicle }) {
   );
 
   return (
-    <Marker position={pos} icon={icon}>
+    <Marker position={pos} icon={icon} bubblingMouseEvents>
       <Popup>
         <div className="text-xs space-y-1 min-w-[160px]">
           <div className="font-bold text-cyan-300">{vehicle.callsign}</div>
@@ -239,7 +239,7 @@ export default function MapCanvas({
           (!currentLocation ||
             selectedCoord.lat !== currentLocation.lat ||
             selectedCoord.lng !== currentLocation.lng) && (
-          <Marker position={[selectedCoord.lat, selectedCoord.lng]} icon={pinIcon}>
+          <Marker position={[selectedCoord.lat, selectedCoord.lng]} icon={pinIcon} bubblingMouseEvents>
             <Popup>
               <div className="text-xs">
                 Selected map location: {selectedCoord.lat}, {selectedCoord.lng}
@@ -249,7 +249,7 @@ export default function MapCanvas({
         )}
 
         {currentLocation && (
-          <Marker position={[currentLocation.lat, currentLocation.lng]} icon={currentLocationIcon}>
+          <Marker position={[currentLocation.lat, currentLocation.lng]} icon={currentLocationIcon} bubblingMouseEvents>
             <Popup>
               <div className="text-xs font-semibold text-cyan-300">Your current location</div>
             </Popup>
@@ -257,13 +257,13 @@ export default function MapCanvas({
         )}
 
         {roadStartCoord && (
-          <Marker position={[roadStartCoord.lat, roadStartCoord.lng]} icon={roadStartIcon}>
+          <Marker position={[roadStartCoord.lat, roadStartCoord.lng]} icon={roadStartIcon} bubblingMouseEvents>
             <Popup><div className="text-xs font-semibold">Road segment start</div></Popup>
           </Marker>
         )}
 
         {roadEndCoord && (
-          <Marker position={[roadEndCoord.lat, roadEndCoord.lng]} icon={roadEndIcon}>
+          <Marker position={[roadEndCoord.lat, roadEndCoord.lng]} icon={roadEndIcon} bubblingMouseEvents>
             <Popup><div className="text-xs font-semibold">Road segment end</div></Popup>
           </Marker>
         )}
@@ -416,7 +416,7 @@ export default function MapCanvas({
 
         {/* Suppliers */}
         {(state?.suppliers || []).map((sup) => (
-          <Marker key={sup.id} position={[sup.lat, sup.lng]} icon={supplierIcon}>
+          <Marker key={sup.id} position={[sup.lat, sup.lng]} icon={supplierIcon} bubblingMouseEvents>
             <Popup>
               <div className="text-xs space-y-1 min-w-[170px]">
                 <div className="font-bold text-cyan-300">🏭 {sup.name}</div>
@@ -442,7 +442,7 @@ export default function MapCanvas({
             [28, 28]
           );
           return (
-            <Marker key={c.id} position={[c.lat, c.lng]} icon={icon}>
+            <Marker key={c.id} position={[c.lat, c.lng]} icon={icon} bubblingMouseEvents>
               <Popup>
                 <div className="text-xs space-y-1 min-w-[180px]">
                   <div className="font-bold text-emerald-300">{c.name}</div>
@@ -460,7 +460,7 @@ export default function MapCanvas({
         {(state?.sosAlerts || [])
           .filter((sos) => sos.status !== 'RESOLVED')
           .map((sos) => (
-            <Marker key={sos.id} position={[sos.lat, sos.lng]} icon={sosIcon}>
+            <Marker key={sos.id} position={[sos.lat, sos.lng]} icon={sosIcon} bubblingMouseEvents>
               <Popup>
                 <div className="min-w-[190px] space-y-2 text-xs">
                   <div className="font-bold text-rose-400">
