@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CropRisk {
+  LOW
+  MODERATE
+  HIGH
+  SEVERE
+}
+
+enum VehicleType {
+  BIKE
+  CAR
+  LORRY
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  ASSIGNED
+  IN_TRANSIT
+}
+
+enum RequestStatus {
+  REQUESTED
+  CONFIRMED
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+}
+
+model Region {
+  id              String           @id @default(cuid())
+  name            String
+  centerLat       Float
+  centerLng       Float
+  cropType        String
+  cropRisk        CropRisk         @default(LOW)
+  rainfallMm      Float            @default(0)
+  createdAt       DateTime         @default(now())
+  floodZones      FloodZone[]
+  suppliers       Supplier[]
+  reliefCentres   ReliefCentre[]
+  broadcastAlerts BroadcastAlert[]
+}
+
+model FloodZone {
+  id        String   @id @default(cuid())
+  regionId  String
+  region    Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  name      String
+  polygon   Json
+  severity  String   @default("HIGH")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model DamagedRoad {
+  id            String   @id @default(cuid())
+  name          String
+  segment       Json
+  reason        String
+  carPassable   Boolean  @default(false)
+  bikePassable  Boolean  @default(true)
+  lorryPassable Boolean  @default(false)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model Supplier {
+  id        String          @id @default(cuid())
+  regionId  String
+  region    Region          @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  name      String
+  lat       Float
+  lng       Float
+  inventory InventoryItem[]
+  orders    Order[]
+}
+
+model InventoryItem {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  item       String
+  quantity   Int
+  unit       String
+}
+
+model Vehicle {
+  id         String        @id @default(cuid())
+  callsign   String        @unique
+  type       VehicleType
+  capacity   Int
+  lat        Float
+  lng        Float
+  status     VehicleStatus @default(AVAILABLE)
+  deliveries Delivery[]
+}
+
+model ReliefCentre {
+  id               String          @id @default(cuid())
+  regionId         String
+  region           Region          @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  name             String
+  lat              Float
+  lng              Float
+  maxCapacity      Int
+  currentOccupancy Int
+  foodStockUnits   Int
+  needs            Json
+  requests         ReliefRequest[]
+}
+
+model ReliefRequest {
+  id         String        @id @default(cuid())
+  centreId   String
+  centre     ReliefCentre  @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  item       String
+  quantity   Int
+  priority   String        @default("HIGH")
+  status     RequestStatus @default(REQUESTED)
+  sosAlertId String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  orders     Order[]
+}
+
+model SOSAlert {
+  id             String   @id @default(cuid())
+  citizenName    String
+  phone          String
+  lat            Float
+  lng            Float
+  emergencyType  String
+  peopleCount    Int      @default(1)
+  notes          String?
+  status         String   @default("OPEN")
+  assignedCentre String?
+  createdAt      DateTime @default(now())
+}
+
+model BroadcastAlert {
+  id             String   @id @default(cuid())
+  regionId       String
+  region         Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  category       String
+  message        String
+  targetLat      Float
+  targetLng      Float
+  radiusKm       Float
+  recipientCount Int
+  createdAt      DateTime @default(now())
+}
+
+model Order {
+  id         String        @id @default(cuid())
+  requestId  String
+  request    ReliefRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  item       String
+  quantity   Int
+  reasoning  String
+  createdAt  DateTime      @default(now())
+  delivery   Delivery?
+}
+
+model Delivery {
+  id             String   @id @default(cuid())
+  orderId        String   @unique
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vehicleId      String
+  vehicle        Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  routeGeometry  Json
+  status         String   @default("IN_TRANSIT")
+  progress       Float    @default(0)
+  etaMinutes     Int      @default(15)
+  replannedCount Int      @default(0)
+  updatedAt      DateTime @updatedAt
+}
+
+model AgentLog {
+  id        String   @id @default(cuid())
+  agent     String
+  level     String   @default("INFO")
+  message   String
+  payload   Json?
+  timestamp DateTime @default(now())
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
