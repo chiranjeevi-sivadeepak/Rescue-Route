@@ -4,6 +4,7 @@ import { runSupplyAgent } from './supplyAgent.js';
 import { runFleetAgent } from './fleetAgent.js';
 import { runRouteAgent } from './routeAgent.js';
 import { runCoordinatorAgent } from './coordinatorAgent.js';
+import { getRequestDestination } from '../lib/deliveries.js';
 
 /**
  * Full multi-agent orchestration pipeline for a ReliefRequest.
@@ -11,6 +12,7 @@ import { runCoordinatorAgent } from './coordinatorAgent.js';
  */
 export async function orchestrateReliefRequest({
   centreId,
+  destination,
   item,
   quantity,
   priority = 'HIGH',
@@ -22,15 +24,30 @@ export async function orchestrateReliefRequest({
     prisma.damagedRoad.findMany({ where: { active: true } }),
   ]);
 
-  const targetCentre = allCentres.find((c) => c.id === centreId);
-  if (!targetCentre) {
+  const savedCentre = allCentres.find((c) => c.id === centreId);
+  if (!destination && !savedCentre) {
     throw new Error(`ReliefCentre not found: ${centreId}`);
   }
+  const targetCentre = destination
+    ? {
+        id: null,
+        name: destination.name,
+        lat: destination.lat,
+        lng: destination.lng,
+        currentOccupancy: 0,
+        maxCapacity: 0,
+        foodStockUnits: 0,
+        needs: [],
+      }
+    : savedCentre;
 
   // Create initial ReliefRequest
   const request = await prisma.reliefRequest.create({
     data: {
       centreId: targetCentre.id,
+      destinationName: targetCentre.name,
+      destinationLat: targetCentre.lat,
+      destinationLng: targetCentre.lng,
       item,
       quantity,
       priority,
@@ -44,7 +61,13 @@ export async function orchestrateReliefRequest({
       agent: 'orchestrator',
       level: 'INFO',
       message: `Initiated relief pipeline for ${quantity} ${item} -> ${targetCentre.name} (${priority}).`,
-      payload: { requestId: request.id, centreId: targetCentre.id, item, quantity },
+      payload: {
+        requestId: request.id,
+        centreId: targetCentre.id,
+        destinationName: targetCentre.name,
+        item,
+        quantity,
+      },
     },
   });
 
@@ -94,18 +117,27 @@ export async function orchestrateReliefRequest({
   });
 
   // 3. Coordinator Agent (Gemini + Zod + Anti-wastage / Shelter redirect)
-  const decision = await runCoordinatorAgent({
-    item,
-    requestedQuantity: quantity,
-    priority,
-    targetCentre,
-    allCentres,
-    topSupplier: supplyResult.topSupplier,
-    selectedVehicle: fleetResult.selectedVehicle,
-  });
+  const decision = destination
+    ? {
+        adjustedQuantity: quantity,
+        antiWastageApplied: false,
+        shelterRedirected: false,
+        reasoning: `Delivery destination set to ${targetCentre.name}.`,
+        source: 'place-search',
+      }
+    : await runCoordinatorAgent({
+        item,
+        requestedQuantity: quantity,
+        priority,
+        targetCentre,
+        allCentres,
+        topSupplier: supplyResult.topSupplier,
+        selectedVehicle: fleetResult.selectedVehicle,
+      });
 
-  const finalCentre =
-    allCentres.find((c) => c.id === decision.recommendedCentreId) || targetCentre;
+  const finalCentre = destination
+    ? targetCentre
+    : allCentres.find((c) => c.id === decision.recommendedCentreId) || targetCentre;
 
   await prisma.agentLog.create({
     data: {
@@ -152,6 +184,9 @@ export async function orchestrateReliefRequest({
     where: { id: request.id },
     data: {
       centreId: finalCentre.id,
+      destinationName: finalCentre.name,
+      destinationLat: finalCentre.lat,
+      destinationLng: finalCentre.lng,
       quantity: decision.adjustedQuantity,
       status: 'IN_TRANSIT',
     },
@@ -325,12 +360,12 @@ export async function replanActiveDeliveriesForFlood(newFloodZone) {
     const intersects = lineIntersectsPolygon(delivery.routeGeometry, newFloodZone.polygon);
     if (!intersects) continue;
 
-    const centre = delivery.order.request.centre;
+    const destination = getRequestDestination(delivery.order.request);
     const detourRoute = await runRouteAgent({
       startLat: delivery.vehicle.lat,
       startLng: delivery.vehicle.lng,
-      endLat: centre.lat,
-      endLng: centre.lng,
+      endLat: destination.lat,
+      endLng: destination.lng,
       vehicleType: delivery.vehicle.type,
       floodZones,
       damagedRoads,

@@ -186,6 +186,15 @@ export default function MapCanvas({
     []
   );
 
+  const alertIcon = useMemo(
+    () =>
+      createDivIcon(
+        '<div style="display:flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:#581c87;border:2px solid #e9d5ff;color:#fff;font-size:12px;font-weight:900;">!</div>',
+        [25, 25]
+      ),
+    []
+  );
+
   const currentLocationIcon = useMemo(
     () =>
       createDivIcon(
@@ -363,6 +372,7 @@ export default function MapCanvas({
             <Popup>
               <div className="text-xs space-y-1">
                 <div className="font-bold text-purple-300">📢 {b.category}</div>
+                <div className="text-purple-100">{b.targetName || 'Alert location'}</div>
                 <div>{b.message}</div>
                 <div className="text-slate-400">
                   Estimated reach: {b.recipientCount.toLocaleString()} ({b.radiusKm}km)
@@ -370,6 +380,26 @@ export default function MapCanvas({
               </div>
             </Popup>
           </Circle>
+        ))}
+
+        {(state?.broadcastAlerts || []).slice(0, 5).map((b) => (
+          <Marker
+            key={`broadcast-${b.id}`}
+            position={[b.targetLat, b.targetLng]}
+            icon={alertIcon}
+            bubblingMouseEvents
+          >
+            <Popup>
+              <div className="space-y-1 text-xs">
+                <div className="font-bold text-purple-300">📢 {b.category}</div>
+                <div className="font-semibold">{b.targetName || 'Alert location'}</div>
+                <div>{b.message}</div>
+                <div className="text-slate-400">
+                  Estimated reach: {b.recipientCount.toLocaleString()} ({b.radiusKm} km)
+                </div>
+              </div>
+            </Popup>
+          </Marker>
         ))}
 
         {/* Active Delivery Routes */}
@@ -391,7 +421,8 @@ export default function MapCanvas({
                 <Popup>
                   <div className="min-w-[190px] space-y-2 text-xs">
                     <div className="font-bold text-sky-300">
-                      {d.vehicle?.callsign} → {d.order?.request?.centre?.name}
+                      {d.vehicle?.callsign} →{' '}
+                      {d.order?.request?.destinationName || d.order?.request?.centre?.name || 'Unknown destination'}
                     </div>
                     <div>
                       {d.order?.quantity} {d.order?.item}

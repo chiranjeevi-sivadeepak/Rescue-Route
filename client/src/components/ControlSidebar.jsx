@@ -12,6 +12,7 @@ import {
   Send,
   ShieldAlert,
 } from 'lucide-react';
+import PlaceSearch from './PlaceSearch';
 
 const TABS = [
   { id: 'request', label: 'Supplies', icon: PackagePlus },
@@ -23,6 +24,7 @@ const TABS = [
 export default function ControlSidebar({
   state,
   selectedCoord,
+  currentLocation,
   roadStartCoord,
   roadEndCoord,
   locationStatus,
@@ -46,6 +48,8 @@ export default function ControlSidebar({
 
   // Relief Request Form
   const [centreId, setCentreId] = useState('');
+  const [destinationMode, setDestinationMode] = useState('centre');
+  const [customDestination, setCustomDestination] = useState(null);
   const [item, setItem] = useState('Food Packets');
   const [quantity, setQuantity] = useState(120);
   const [priority, setPriority] = useState('HIGH');
@@ -77,16 +81,28 @@ export default function ControlSidebar({
   const [bMessage, setBMessage] = useState(
     'Flood warning: avoid low-lying roads and follow instructions from emergency responders.'
   );
-  const [bLat, setBLat] = useState('');
-  const [bLng, setBLng] = useState('');
+  const [alertLocation, setAlertLocation] = useState(null);
   const [bRadiusKm, setBRadiusKm] = useState(3.5);
+
+  useEffect(() => {
+    if (!alertLocation && state?.region) {
+      setAlertLocation({
+        name: state.region.name,
+        lat: state.region.centerLat,
+        lng: state.region.centerLng,
+      });
+    }
+  }, [alertLocation, state?.region]);
 
   useEffect(() => {
     if (selectedCoord) {
       setSosLat(selectedCoord.lat);
       setSosLng(selectedCoord.lng);
-      setBLat(selectedCoord.lat);
-      setBLng(selectedCoord.lng);
+      setAlertLocation({
+        name: 'Map-selected location',
+        lat: selectedCoord.lat,
+        lng: selectedCoord.lng,
+      });
     }
   }, [selectedCoord]);
 
@@ -149,35 +165,95 @@ export default function ControlSidebar({
             onSubmit={(e) => {
               e.preventDefault();
               handleAction(
-                () =>
-                  onCreateRequest({
-                    centreId,
-                    item,
-                    quantity: Number(quantity),
-                    priority,
-                  }),
+                () => onCreateRequest({
+                  ...(destinationMode === 'centre'
+                    ? { centreId }
+                    : {
+                        destination:
+                          destinationMode === 'current'
+                            ? { name: 'Current location', ...currentLocation }
+                            : customDestination,
+                      }),
+                  item,
+                  quantity: Number(quantity),
+                  priority,
+                }),
                 'Supply request sent to the response team.'
               );
             }}
           >
             <SectionTitle title="Request supplies" subtitle="Choose what is needed and where it should go." />
 
-              <Field label="Delivery location">
-              <select
-                value={centreId}
-                onChange={(e) => setCentreId(e.target.value)}
-                className="input-dark"
-                required
-              >
-                {centres.map((c) => {
-                  const pct = Math.round((c.currentOccupancy / c.maxCapacity) * 100);
-                  return (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({pct}% full · {c.foodStockUnits} food)
-                    </option>
-                  );
-                })}
-              </select>
+            <Field label="Delivery location">
+              <div className="mb-2 grid grid-cols-3 gap-2">
+                {[
+                  ['centre', 'Relief centre'],
+                  ['current', 'Current location'],
+                  ['place', 'Search any place'],
+                ].map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={destinationMode === mode}
+                    onClick={() => setDestinationMode(mode)}
+                    className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${
+                      destinationMode === mode
+                        ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
+                        : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {destinationMode === 'centre' ? (
+                centres.length > 0 ? (
+                  <select
+                    value={centreId}
+                    onChange={(e) => setCentreId(e.target.value)}
+                    className="input-dark"
+                    required
+                  >
+                    {centres.map((c) => {
+                      const pct = c.maxCapacity
+                        ? Math.round((c.currentOccupancy / c.maxCapacity) * 100)
+                        : 0;
+                      return (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({pct}% full · {c.foodStockUnits} food)
+                        </option>
+                      );
+                    })}
+                  </select>
+                ) : (
+                  <p className="text-[11px] text-amber-300">
+                    No saved relief centres are available. Search for a place instead.
+                  </p>
+                )
+              ) : destinationMode === 'current' ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => onUseCurrentLocation()}
+                    disabled={locationStatus === 'locating'}
+                    className="w-full rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-50"
+                  >
+                    {locationStatus === 'locating' ? 'Finding your location…' : 'Get current location'}
+                  </button>
+                  <p aria-live="polite" className={`text-[11px] ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
+                    {locationError ||
+                      (currentLocation
+                        ? `Delivery location: ${currentLocation.lat.toFixed(5)}, ${currentLocation.lng.toFixed(5)}`
+                        : 'Allow location access to use your current position as the delivery destination.')}
+                  </p>
+                </div>
+              ) : (
+                <PlaceSearch
+                  selectedPlace={customDestination}
+                  onSelect={setCustomDestination}
+                />
+              )}
             </Field>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -213,7 +289,14 @@ export default function ControlSidebar({
 
             <button
               type="submit"
-              disabled={submitting || !centreId}
+              disabled={
+                submitting ||
+                (destinationMode === 'centre'
+                  ? !centreId
+                  : destinationMode === 'current'
+                    ? !currentLocation
+                    : !customDestination)
+              }
               className="w-full py-2 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
@@ -453,17 +536,17 @@ export default function ControlSidebar({
                       <button
                         type="button"
                         onClick={() => onSetRoadPoint(point.id, selectedCoord)}
-                        disabled={!selectedCoord}
+                        disabled={!selectedCoord || locationStatus === 'locating'}
                         className="rounded-md border border-amber-400/20 bg-amber-400/10 px-2 py-2 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        Use map pin
+                        {locationStatus === 'locating' ? 'Finding road…' : 'Snap map pin to road'}
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
               <p aria-live="polite" className={`text-[11px] leading-relaxed ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
-                {locationError || 'Click any map area, shelter marker, or road to choose a point, then select “Use map pin.” Set both points to report the affected stretch.'}
+                {locationError || 'Choose a map point near the road, then snap it to the nearest road. GPS locations are snapped too; points more than 100 meters from a road are rejected.'}
               </p>
 
               <div className="flex items-center gap-4 pt-1 text-xs text-slate-300">
@@ -580,11 +663,12 @@ export default function ControlSidebar({
                   onSendBroadcast({
                     category: bCategory,
                     message: bMessage,
-                    targetLat: Number(bLat),
-                    targetLng: Number(bLng),
+                    targetName: alertLocation?.name,
+                    targetLat: alertLocation?.lat,
+                    targetLng: alertLocation?.lng,
                     radiusKm: Number(bRadiusKm),
                   }),
-                'Area alert sent to the response team.'
+                'Area alert saved and displayed on the map.'
               );
             }}
           >
@@ -611,10 +695,15 @@ export default function ControlSidebar({
               {locationStatus === 'locating' ? 'Finding your location…' : 'Use my current location'}
             </button>
             <p aria-live="polite" className={`text-[11px] ${locationError ? 'text-rose-300' : 'text-slate-400'}`}>
-              {locationError || (bLat && bLng
-                ? `Alert location: ${Number(bLat).toFixed(5)}, ${Number(bLng).toFixed(5)}`
-                : 'Or click the map to choose where this warning applies.')}
+              {locationError || (alertLocation
+                ? `Alert location: ${alertLocation.name} (${alertLocation.lat.toFixed(5)}, ${alertLocation.lng.toFixed(5)})`
+                : 'Choose a place, use your current location, or click the map.')}
             </p>
+
+            <PlaceSearch
+              selectedPlace={alertLocation}
+              onSelect={setAlertLocation}
+            />
 
             <div>
               <Field label="Radius (km)">
@@ -642,12 +731,17 @@ export default function ControlSidebar({
 
             <button
               type="submit"
-              disabled={submitting || !bLat || !bLng}
+              disabled={submitting || !alertLocation || !state?.region}
               className="w-full py-2 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Megaphone className="w-3.5 h-3.5" />
               {submitting ? 'Sending alert…' : 'Send area alert'}
             </button>
+            {!state?.region && (
+              <p role="alert" className="text-[11px] text-rose-300">
+                Alerts need a configured region in the database.
+              </p>
+            )}
           </form>
         )}
 

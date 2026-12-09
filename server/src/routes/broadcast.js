@@ -8,6 +8,7 @@ const router = Router();
 const BroadcastSchema = z.object({
   category: z.enum(['FLOOD_EVACUATION', 'ROAD_CLOSURE', 'SUPPLY_SHORTAGE']),
   message: z.string().min(5).max(320),
+  targetName: z.string().trim().min(2).max(160).optional(),
   targetLat: z.number().min(-90).max(90),
   targetLng: z.number().min(-180).max(180),
   radiusKm: z.number().positive().max(50).default(3.5),
@@ -45,6 +46,7 @@ router.post('/', async (req, res, next) => {
         regionId: region.id,
         category: data.category,
         message: data.message,
+        targetName: data.targetName,
         targetLat: data.targetLat,
         targetLng: data.targetLng,
         radiusKm: data.radiusKm,
@@ -59,6 +61,7 @@ router.post('/', async (req, res, next) => {
         message: `GEO-ALERT [${data.category}] recorded for an estimated ${recipientCount} people within ${data.radiusKm}km radius.`,
         payload: {
           broadcastId: alert.id,
+          targetName: alert.targetName,
           targetLat: data.targetLat,
           targetLng: data.targetLng,
           radiusKm: data.radiusKm,

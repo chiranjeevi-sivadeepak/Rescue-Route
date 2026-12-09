@@ -6,12 +6,13 @@ Rescue Route is an emergency-response coordination dashboard for tracking SOS ca
 
 - Weather observations and precipitation-risk monitoring
 - Supplier inventory lookup and multi-agent relief dispatch
+- Delivery to a saved relief centre or a place selected through place-name search
 - Fleet and delivery tracking on a live map
 - SOS response queue with acknowledgement, in-progress, and resolved statuses
 - Road-closure reporting with vehicle-specific passability
 - Geo-targeted area alerts recorded for response teams
 
-SOS cases and area alerts are stored in the application. No external SMS, email, or department-notification provider is configured.
+SOS cases and area alerts are stored in the application. Area alerts are displayed on the map; no external SMS, email, or department-notification provider is configured. Place-name search uses Open-Meteo Geocoding and returns approximate place coordinates.
 
 ## Run locally
 
@@ -69,3 +70,5 @@ Configure these environment variables on Render:
 - `CLIENT_URL`: `https://rescue-route-beta.vercel.app`
 
 Render supplies `PORT` automatically. Leave `NEXT_PUBLIC_API_URL` unset in Vercel (or set it to `https://rescue-route-beta.vercel.app`); remove any value pointing to `localhost` or the Render host. Production requests should use the Vercel same-origin proxy.
+
+After schema changes, regenerate Prisma Client and synchronize the database schema with `npm run db:generate` and `npm run db:push` from the server directory.

@@ -119,8 +119,11 @@ model ReliefCentre {
 
 model ReliefRequest {
   id         String        @id @default(cuid())
-  centreId   String
-  centre     ReliefCentre  @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  centreId   String?
+  centre     ReliefCentre? @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  destinationName String?
+  destinationLat  Float?
+  destinationLng  Float?
   item       String
   quantity   Int
   priority   String        @default("HIGH")
@@ -151,6 +154,7 @@ model BroadcastAlert {
   region         Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
   category       String
   message        String
+  targetName     String?
   targetLat      Float
   targetLng      Float
   radiusKm       Float

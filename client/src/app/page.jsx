@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
+import { snapToRoad } from '@/lib/roads';
 import StatsHeader from '@/components/StatsHeader';
 import ControlSidebar from '@/components/ControlSidebar';
 import AgentFeed from '@/components/AgentFeed';
@@ -209,9 +210,9 @@ function DashboardContent({ user, authError, onSignOut }) {
           handleSetRoadPoint(roadEndpoint, location);
         } else {
           setSelectedCoord(location);
+          setFocusCoord(location);
+          setLocationStatus('located');
         }
-        setFocusCoord(location);
-        setLocationStatus('located');
       },
       (geoError) => {
         const message =
@@ -227,11 +228,30 @@ function DashboardContent({ user, authError, onSignOut }) {
     );
   };
 
-  const handleSetRoadPoint = (endpoint, coord) => {
-    if (endpoint === 'start') {
-      setRoadStartCoord(coord);
-    } else {
-      setRoadEndCoord(coord);
+  const handleSetRoadPoint = async (endpoint, coord) => {
+    if (!coord) {
+      if (endpoint === 'start') {
+        setRoadStartCoord(null);
+      } else {
+        setRoadEndCoord(null);
+      }
+      return;
+    }
+
+    setLocationStatus('locating');
+    setLocationError(null);
+    try {
+      const roadCoord = await snapToRoad(coord);
+      if (endpoint === 'start') {
+        setRoadStartCoord(roadCoord);
+      } else {
+        setRoadEndCoord(roadCoord);
+      }
+      setFocusCoord(roadCoord);
+      setLocationStatus('located');
+    } catch (roadError) {
+      setLocationStatus('error');
+      setLocationError(roadError.message || 'Unable to find a nearby road.');
     }
   };
 
@@ -269,6 +289,7 @@ function DashboardContent({ user, authError, onSignOut }) {
         <ControlSidebar
           state={state}
           selectedCoord={selectedCoord}
+          currentLocation={currentLocation}
           roadStartCoord={roadStartCoord}
           roadEndCoord={roadEndCoord}
           locationStatus={locationStatus}
