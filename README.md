@@ -71,4 +71,4 @@ Configure these environment variables on Render:
 
 Render supplies `PORT` automatically. Leave `NEXT_PUBLIC_API_URL` unset in Vercel (or set it to `https://rescue-route-beta.vercel.app`); remove any value pointing to `localhost` or the Render host. Production requests should use the Vercel same-origin proxy.
 
-After schema changes, regenerate Prisma Client and synchronize the database schema with `npm run db:generate` and `npm run db:push` from the server directory.
+The server runs `prisma db push` before `npm start` so the production database schema stays in sync when the service deploys. For local development, run `npm run db:generate` and `npm run db:push` from the server directory before starting the API.

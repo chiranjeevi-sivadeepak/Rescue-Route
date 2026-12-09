@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import prisma from '../lib/prisma.js';
+import { fetchOSRMRoute } from '../lib/osrm.js';
 
 const router = Router();
 
@@ -35,6 +36,19 @@ router.get('/', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const data = CreateRoadSchema.parse(req.body);
+    const route = await fetchOSRMRoute(
+      data.startLat,
+      data.startLng,
+      data.endLat,
+      data.endLng,
+      { bypassCache: true }
+    );
+    if (route.source !== 'osrm') {
+      return res.status(503).json({
+        error: 'Could not connect these points along a road. Choose two points on a connected road network and try again.',
+      });
+    }
+
     const road = await prisma.damagedRoad.create({
       data: {
         name: data.name,
@@ -43,13 +57,7 @@ router.post('/', async (req, res, next) => {
         carPassable: data.carPassable,
         lorryPassable: data.lorryPassable,
         active: true,
-        segment: {
-          type: 'LineString',
-          coordinates: [
-            [data.startLng, data.startLat],
-            [data.endLng, data.endLat],
-          ],
-        },
+        segment: route.geometry,
       },
     });
 
